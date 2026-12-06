@@ -4,33 +4,11 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 
 import * as server from '../src/index.js'
+import { exportNames } from './export-names.js'
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url))
 const read = (relative: string) => readFileSync(path(relative), 'utf8')
 const pkg = JSON.parse(read('../package.json'))
-
-function exportNames(file: string): string[] {
-  const code = read(file)
-    .replace(/`(?:\\[\s\S]|[^`\\])*`/g, '``')
-    .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
-  const names = new Set<string>()
-  for (const [, name] of code.matchAll(
-    /^export (?:declare )?(?:async )?(?:function|class|const|let|interface|type|enum) (\w+)/gm,
-  ))
-    names.add(name!)
-  for (const [, list] of code.matchAll(/^export (?:type )?\{([^}]*)\}/gm))
-    for (const item of list!.split(','))
-      if (item.trim())
-        names.add(
-          item
-            .trim()
-            .replace(/^type\s+/, '')
-            .split(/\s+as\s+/)
-            .at(-1)!,
-        )
-  if (/^export default /m.test(code)) names.add('default')
-  return [...names].sort()
-}
 
 function documented(heading: string): string[] {
   const text = read('../../../apps/site/app/routes/docs/api.mdx')
