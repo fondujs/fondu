@@ -26,6 +26,10 @@ npm run deploy   # vite build && wrangler deploy
 Worker, minified as Workers start faster with less code to parse (`build.minify: false` in the Worker's Vite
 environment keeps it readable). `wrangler deploy` ships both: the files are served by Workers Static Assets.
 
+Every route module is imported when the Worker starts. `npx wrangler check startup` writes a CPU profile of that
+start, with the time each module takes. A heavy import that one route needs goes in its handler:
+[route modules load with the app](/docs/server-and-client#route-modules-load-with-the-app).
+
 Bindings (D1, KV, R2…) and variables are declared in `wrangler.jsonc`, secrets in `.dev.vars` locally and with
 `wrangler secret put` deployed. Server code reads them all from `env`, typed by `npm run cf-typegen`
 (`worker-configuration.d.ts`; `c.env` is untyped):
