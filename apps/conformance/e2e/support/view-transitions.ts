@@ -70,7 +70,8 @@ export async function install(page: Page, { api = true } = {}) {
               }
               entry.phase = 'updating'
               await options.update()
-              entry.scrollAfterUpdate = [scrollX, scrollY]
+              // rounded, as the specs' `scrolled()` is: Firefox scrolls to fractions of a pixel (1502.87 for a target at 1503)
+              entry.scrollAfterUpdate = [Math.round(scrollX), Math.round(scrollY)]
               for (const type of [
                 'navigation-forward',
                 'navigation-back',
