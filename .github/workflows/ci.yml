@@ -111,7 +111,7 @@ jobs:
     # Playwright's image: the three browsers and what they need installed already (@playwright/test's version), so
     # nothing is downloaded on each run
     container:
-      image: mcr.microsoft.com/playwright:v1.56.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
     env:
       HOME: /root # Firefox, run as root in the container
       CONFORMANCE_BASELINES: test-results/native # off records the browser's outcomes; on reuses them
