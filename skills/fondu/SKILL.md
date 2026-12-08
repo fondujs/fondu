@@ -9,7 +9,7 @@ description: >-
 metadata:
   type: core
   library: fondu
-  library_version: '0.21.0'
+  library_version: '0.21.1'
 sources:
   - fondujs/fondu:apps/site/app/routes/docs/routes.mdx
   - fondujs/fondu:apps/site/app/routes/docs/pages.mdx
