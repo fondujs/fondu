@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "fondu": "FONDU_VERSION",
-    "hono": "^4.13.24",
+    "hono": "^5.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

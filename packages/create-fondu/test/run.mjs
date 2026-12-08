@@ -64,6 +64,8 @@ const production = {
   bun: { script: 'start', port: startPort, says: `Started server: http://localhost:${startPort}` },
   cloudflare: { script: 'preview', port: previewPort, says: `http://localhost:${previewPort}` },
 }
+// FONDU_TEST_HONO (a version or range): the scaffolded apps depend on that hono, not the template's (fondu stays the packed one)
+const honoVersion = process.env.FONDU_TEST_HONO
 const [requested, ...extra] = process.argv.slice(2)
 if (extra.length || (requested !== undefined && !Object.hasOwn(production, requested))) {
   console.error(`Usage: node test/run.mjs [${Object.keys(production).join('|')}]`)
@@ -131,6 +133,7 @@ for (const target of targets) {
     pkg.name,
   )
   pkg.dependencies.fondu = `file:${tarball}`
+  if (honoVersion) pkg.dependencies.hono = honoVersion
   writeFileSync(join(app, 'package.json'), JSON.stringify(pkg, null, 2))
   sh('bun', ['install'], app)
   check(
@@ -310,6 +313,7 @@ if (targets.includes('node')) {
   )
   const pkg = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'))
   pkg.dependencies.fondu = `file:${tarball}`
+  if (honoVersion) pkg.dependencies.hono = honoVersion
   writeFileSync(join(app, 'package.json'), JSON.stringify(pkg, null, 2) + '\n')
   execFileSync('bun', ['install'], { cwd: app, stdio: 'ignore', shell })
   const passes = (cmd, ...args) => {

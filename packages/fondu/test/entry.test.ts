@@ -26,6 +26,17 @@ describe('the generated entry: port', () => {
   })
 })
 
+describe('the generated entry: static files', () => {
+  test('Bun: serveStatic is built on hono/serve-static, which Hono 4 and 5 both have (not hono/bun, gone in 5)', () => {
+    const code = entryCode({ target: 'bun' }, [])
+    expect(code).toContain("import('hono/serve-static')")
+    expect(code).not.toMatch(/hono\/bun|@hono\/bun/)
+  })
+  test('Node: @hono/node-server/serve-static', () => {
+    expect(entryCode({ target: 'node' }, [])).toContain("import('@hono/node-server/serve-static')")
+  })
+})
+
 const freePort = () =>
   new Promise<number>((resolve, reject) => {
     const s = createServer()
