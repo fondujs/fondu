@@ -92,7 +92,15 @@ function scanMdx(config: () => ResolvedConfig): Plugin {
       async handler(id) {
         const hook = config().plugins.find((p) => p.name === '@mdx-js/rollup')?.transform
         const transform = typeof hook === 'function' ? hook : hook?.handler
-        const out = await transform?.call(this as never, readFileSync(id, 'utf8'), id)
+        // this calls @mdx-js/rollup's transform hook directly, which only reads (value, id); the options are what Vite's type
+        // requires (the module is compiled for the client's dependency scan: not SSR, and `js` as the load hook above says)
+        const options: Parameters<Extract<typeof hook, Function>>[2] = {
+          moduleType: 'js',
+          rawId: id,
+          attributes: {},
+          ssr: false,
+        }
+        const out = await transform?.call(this as never, readFileSync(id, 'utf8'), id, options)
         return { code: typeof out === 'string' ? out : String(out?.code ?? ''), moduleType: 'js' }
       },
     },

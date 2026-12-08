@@ -164,6 +164,32 @@ describe('the dependency scan', () => {
     for (const server of ['react-dom/server', 'react-dom/static', 'react-dom/test-utils'])
       expect(found).not.toContain(server)
   })
+
+  test('compiles an MDX page for the scan: what only it imports is found before the first request', async () => {
+    app = tempApp({
+      'app/routes/index.mdx': '# Hi\n',
+      'app/routes/index.tsx': `export default function Page() { return <p>hi</p> }\n`,
+    })
+    // stands in for @mdx-js/rollup (an app's own dependency), which scanMdx finds by name and whose hook it calls
+    const mdx = {
+      name: '@mdx-js/rollup',
+      transform(code: string, id: string) {
+        if (id.endsWith('.mdx'))
+          return `import { z } from 'zod'\nexport default function Doc() { return z }`
+      },
+    }
+    dev = await createServer({
+      root: app.root,
+      configFile: false,
+      logLevel: 'silent',
+      server: { port: 0, host: '127.0.0.1' },
+      plugins: [mdx, fondu({ target: 'node' })],
+    })
+    await dev.listen()
+    const optimizer = dev.environments.client.depsOptimizer!
+    await optimizer.scanProcessing
+    expect(Object.keys(optimizer.metadata.discovered)).toContain('zod')
+  })
 })
 
 describe('the hook', () => {
