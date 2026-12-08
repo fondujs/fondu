@@ -54,7 +54,7 @@ How a change is decided:
 
 ## Setup
 
-[Bun](https://bun.sh) 1.3.14 or later (and Node 20.19 or later for the Node example).
+[Bun](https://bun.sh) 1.3.14 or later (and Node 22.12 or later for the Node example).
 
 ```bash
 bun install            # also builds packages/fondu, and installs the git hooks (lefthook)

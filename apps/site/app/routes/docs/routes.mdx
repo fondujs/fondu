@@ -286,7 +286,7 @@ In development each request and its status go to the terminal; a build exports `
 ```
 
 - On Bun, if the app sets a `websocket`, export it too: `export default import.meta.env.DEV ? { fetch: outer.fetch, websocket: app.websocket } : app`.
-- Don't use `outer.route('/', app)`: it drops Fondu's not-found page. Don't use `mount()`: Hono deprecates it.
+- Don't use `outer.route('/', app)`: it drops Fondu's not-found page. Don't use `mount()`: Hono 5 removed it.
 - Keep `app.notFound()` and `app.onError()` on the inner `app`.
 - The logger prints the query string as it is: leave it out of production, or redact it, if URLs carry secrets.
 

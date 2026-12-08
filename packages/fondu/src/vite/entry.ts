@@ -22,7 +22,16 @@ export function entryCode(
     // loaded
     `process.env.NODE_ENV ??= 'production'`,
     `const { Hono } = await import('hono')`,
-    `const { serveStatic } = await import('${bun ? 'hono/bun' : '@hono/node-server/serve-static'}')`,
+    ...(bun
+      ? [
+          // `hono/bun` is gone in Hono 5; this is @hono/bun's serve-static adapter on `hono/serve-static`, which both majors
+          // have. Compare it with @hono/bun's when updating Hono.
+          `const { serveStatic: honoStatic } = await import('hono/serve-static')`,
+          `const { stat } = await import('node:fs/promises')`,
+          `const { join } = await import('node:path')`,
+          `const serveStatic = (options) => honoStatic({ ...options, join, getContent: async (path) => { const file = Bun.file(path); return (await file.exists()) ? file : null }, isDir: async (path) => { try { return (await stat(path)).isDirectory() } catch {} } })`,
+        ]
+      : [`const { serveStatic } = await import('@hono/node-server/serve-static')`]),
     `const { fileURLToPath } = await import('node:url')`,
     `const { default: app } = await import('${SERVER.slice(1)}')`,
     `const clientRoot = fileURLToPath(new URL('../client', import.meta.url))`,

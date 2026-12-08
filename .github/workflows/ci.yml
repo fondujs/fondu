@@ -30,6 +30,39 @@ jobs:
       - run: bun run build # fondu.dev: prerender, Pagefind and verify.ts
         working-directory: apps/site
 
+  # Hono 4, the range fondu's peer dependency still allows (the workspace itself is on Hono 5): the floor and the newest
+  # 4.x
+  hono-4:
+    name: hono 4 (${{ matrix.hono }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        hono: ['4.13.3', '4']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      # an app per target on this Hono, with fondu as the workspace built it (on Hono 5, as published); first, while the
+      # workspace's own build is still the Hono 5 one
+      - run: node test/run.mjs
+        working-directory: packages/create-fondu
+        env:
+          FONDU_TEST_HONO: ${{ matrix.hono }}
+      # fondu's own Hono, for its build, types and tests: not committed, so not --frozen-lockfile; printed to show it took
+      - run: |
+          bun add --dev --exact hono@${{ matrix.hono }}
+          node -p "'hono ' + require(require.resolve('hono').replace(/dist.*/, 'package.json')).version"
+        working-directory: packages/fondu
+      # fondu's own typecheck, not the root one: the apps stay on Hono 5
+      - run: bun run typecheck
+        working-directory: packages/fondu
+      - run: bun run test
+        working-directory: packages/fondu
+
   # a report, never a gate: the size of fondu's browser code, and on a pull request its change against the base branch
   size:
     runs-on: ubuntu-latest
