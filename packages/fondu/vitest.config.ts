@@ -38,5 +38,12 @@ export default defineConfig({
       { find: /^fondu$/, replacement: fileURLToPath(new URL('./src/index.ts', import.meta.url)) },
     ],
   },
-  test: { include: ['*.test.ts'] },
+  // Tests build apps with Vite (and run workerd) in files that run in parallel: a build that takes 600ms alone takes several
+  // seconds on a loaded CI runner, so the default 5000ms is a flake, not a check. The deadlines that tests assert are their own.
+  test: {
+    include: ['*.test.ts'],
+    globalSetup: ['./support/teardown.ts'],
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
+  },
 })

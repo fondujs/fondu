@@ -29,6 +29,7 @@ test.each(['/', '/demo/'])(
     })
     const dev = await createServer({
       root: app.root,
+      cacheDir: app.cacheDir,
       base,
       configFile: false,
       logLevel: 'silent',
@@ -115,6 +116,7 @@ test("dev CSS: a page has the CSS of its own directories' layouts and its own, n
   })
   const dev = await createServer({
     root: app.root,
+    cacheDir: app.cacheDir,
     configFile: false,
     logLevel: 'silent',
     server: { port: 0, host: '127.0.0.1' },

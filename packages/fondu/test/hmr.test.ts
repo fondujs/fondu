@@ -66,6 +66,7 @@ test('Fast Refresh ignores destructured metadata exported by an MDX page', async
   const app = tempApp({ 'app/routes/docs.mdx': '# Docs' })
   const dev = await createServer({
     root: app.root,
+    cacheDir: app.cacheDir,
     configFile: false,
     logLevel: 'silent',
     server: { middlewareMode: true, ws: false },
