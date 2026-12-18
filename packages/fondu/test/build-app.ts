@@ -105,11 +105,15 @@ export async function start(
   const url = `http://127.0.0.1:${port}`
   for (let i = 0; i < 400; i++) {
     if (child.exitCode !== null) throw new Error(`the server exited: ${output}`)
+    // a server that has exited is not waited for: the connection to its port may take 2000ms to fail
     if (
-      await fetch(url, { signal: AbortSignal.timeout(2000) }).then(
-        () => true,
-        () => false,
-      )
+      await Promise.race([
+        fetch(url, { signal: AbortSignal.timeout(2000) }).then(
+          () => true,
+          () => false,
+        ),
+        exited.then(() => false),
+      ])
     )
       break
     await new Promise((r) => setTimeout(r, 50))

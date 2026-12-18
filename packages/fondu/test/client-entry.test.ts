@@ -32,6 +32,7 @@ test('the generated entries import only what fondu/client and fondu/client/inter
   app = tempApp({ 'app/server.ts': `import { Hono } from 'hono'\nexport default new Hono()\n` })
   dev = await createServer({
     root: app.root,
+    cacheDir: app.cacheDir,
     configFile: false,
     logLevel: 'silent',
     server: { middlewareMode: true },
@@ -72,6 +73,7 @@ test('the entry carries viewTransitions as a setting, and nothing else of it', a
     app = tempApp({ 'app/server.ts': `import { Hono } from 'hono'\nexport default new Hono()\n` })
     dev = await createServer({
       root: app.root,
+      cacheDir: app.cacheDir,
       configFile: false,
       logLevel: 'silent',
       server: { middlewareMode: true },

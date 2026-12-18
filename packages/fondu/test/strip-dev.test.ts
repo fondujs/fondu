@@ -36,6 +36,7 @@ async function start(target: 'node' | 'cloudflare' = 'node') {
   app = tempApp(files)
   dev = await createServer({
     root: app.root,
+    cacheDir: app.cacheDir,
     configFile: false,
     logLevel: 'silent',
     server: { port: 0, host: '127.0.0.1' },
@@ -151,6 +152,7 @@ describe('the dependency scan', () => {
     })
     dev = await createServer({
       root: app.root,
+      cacheDir: app.cacheDir,
       configFile: false,
       logLevel: 'silent',
       server: { port: 0, host: '127.0.0.1' },
@@ -180,6 +182,7 @@ describe('the dependency scan', () => {
     }
     dev = await createServer({
       root: app.root,
+      cacheDir: app.cacheDir,
       configFile: false,
       logLevel: 'silent',
       server: { port: 0, host: '127.0.0.1' },

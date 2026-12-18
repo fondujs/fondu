@@ -1,13 +1,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { basename, dirname, join } from 'node:path'
 
 import { createBuilder, type InlineConfig } from 'vite'
 
 import fondu, { type FonduOptions } from '../../src/vite/index.js'
-
-/** inside the package, so the app finds react, hono and fondu in node_modules as a workspace app does */
-const TMP = fileURLToPath(new URL('../../.tmp-build/', import.meta.url))
+import { CACHE, TMP } from './tmp.js'
 
 export function tempApp(files: Record<string, string>) {
   mkdirSync(TMP, { recursive: true })
@@ -17,8 +14,17 @@ export function tempApp(files: Record<string, string>) {
     mkdirSync(dirname(join(root, name)), { recursive: true })
     writeFileSync(join(root, name), text)
   }
+  // For a dev server's `cacheDir`: its dependency optimizer keeps running after `close()` returns, and writes to the cache
+  // (by default <root>/node_modules/.vite). Once `remove()` has deleted the root, rolldown fails to write there ("Failed to
+  // write file in ...\\deps_temp_...\\react.js", an unhandled rejection that fails the run on Windows; on Linux it
+  // recreates the root, the leaked .tmp-build/app-*). Outside the root, the cache is not in the way of `remove()`.
+  const cacheDir = join(CACHE, basename(root))
   // Windows can briefly report ENOTEMPTY after Vite shuts down its watcher.
-  return { root, remove: () => rmSync(root, { recursive: true, force: true, maxRetries: 5 }) }
+  return {
+    root,
+    cacheDir,
+    remove: () => rmSync(root, { recursive: true, force: true, maxRetries: 5 }),
+  }
 }
 
 export async function buildClient(

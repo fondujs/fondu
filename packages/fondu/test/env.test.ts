@@ -36,6 +36,7 @@ async function request(target: 'node' | 'bun' | 'cloudflare') {
   app = tempApp(files)
   dev = await createServer({
     root: app.root,
+    cacheDir: app.cacheDir,
     configFile: false,
     logLevel: 'silent',
     server: { port: 0, host: '127.0.0.1' },
@@ -66,6 +67,7 @@ describe('.env in development', () => {
     app = tempApp(files)
     dev = await createServer({
       root: app.root,
+      cacheDir: app.cacheDir,
       configFile: false,
       logLevel: 'silent',
       server: { middlewareMode: true },

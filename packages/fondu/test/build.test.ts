@@ -218,6 +218,7 @@ describe('typegen', () => {
     app = tempApp({ 'app/routes/.gitkeep': '' })
     const dev = await createServer({
       root: app.root,
+      cacheDir: app.cacheDir,
       configFile: false,
       logLevel: 'silent',
       server: { middlewareMode: true },
@@ -260,6 +261,7 @@ describe('a hidden path under routes/', () => {
     })
     const dev = await createServer({
       root: app.root,
+      cacheDir: app.cacheDir,
       configFile: false,
       logLevel: 'silent',
       server: { middlewareMode: true },
@@ -283,6 +285,7 @@ describe('a hidden path under routes/', () => {
     })
     const dev = await createServer({
       root: app.root,
+      cacheDir: app.cacheDir,
       configFile: false,
       logLevel: 'silent',
       server: { middlewareMode: true },
@@ -313,6 +316,7 @@ describe('a hidden path under routes/', () => {
     })
     const dev = await createServer({
       root: app.root,
+      cacheDir: app.cacheDir,
       configFile: false,
       logLevel: 'silent',
       server: { middlewareMode: true },
