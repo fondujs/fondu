@@ -4,6 +4,8 @@ dist
 .dev.vars
 .cloudflare
 .data
+# inlang plugin cache (apps/demo)
+**/project.inlang/cache
 .local
 .DS_Store
 Thumbs.db
