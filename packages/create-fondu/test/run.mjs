@@ -2,7 +2,7 @@
 // development, then builds, typechecks and runs it in production. `bun run test [target]` here.
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -123,8 +123,12 @@ for (const target of targets) {
   const greeting = target === 'cloudflare' ? 'Hello from Cloudflare' : 'Hello from Fondu'
   const pkg = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'))
   check(
-    `${target}: engines.node is >=22.12.0 for Node, none for the others`,
-    target === 'node' ? pkg.engines?.node === '>=22.12.0' : pkg.engines === undefined,
+    `${target}: engines.node is >=22.12.0 for Node, what cf needs for Cloudflare, none for Bun`,
+    target === 'node'
+      ? pkg.engines?.node === '>=22.12.0'
+      : target === 'cloudflare'
+        ? pkg.engines?.node === '^22.23.0 || ^24.22.0 || ^26.12.0'
+        : pkg.engines === undefined,
     JSON.stringify(pkg.engines),
   )
   check(
@@ -173,8 +177,10 @@ for (const target of targets) {
     join(app, 'app/routes/upload.ts'),
     "import { defineHandler } from 'fondu'\n\nexport const POST = defineHandler((c) => c.text('received'))\n",
   )
-  if (target === 'cloudflare') observeUploads(app)
-  else {
+  if (target === 'cloudflare') {
+    observeUploads(app)
+    devOnlyWorker(app)
+  } else {
     writeFileSync(join(app, 'app/routes/env.ts'), ENV_ROUTE)
     writeFileSync(join(app, '.env'), 'FONDU_ENV_FILE=from-file\nFONDU_ENV_SET=from-file\n')
   }
@@ -204,7 +210,9 @@ for (const target of targets) {
     readFileSync(join(app, 'app/routes/index.tsx'), 'utf8') + 'export const prerender = true\n',
   )
   sh('bun', ['run', 'build'], app)
-  const dist = join(app, 'dist/client')
+  // Cloudflare: the client build is the entry Worker's assets, in @cloudflare/vite-plugin's Build Output
+  const workers = join(app, '.cloudflare/output/v1/workers')
+  const dist = target === 'cloudflare' ? join(workers, 'default/assets') : join(app, 'dist/client')
   const staticHome = existsSync(join(dist, 'index.html'))
     ? readFileSync(join(dist, 'index.html'), 'utf8')
     : ''
@@ -250,10 +258,30 @@ for (const target of targets) {
       /X-Fondu: true/i.test(rule('/_fondu/pages/*')),
       headers,
     )
+    check('cloudflare build: the client manifest is not deployed', !existsSync(join(dist, '.vite')))
     check(
-      'cloudflare build: the client manifest is not deployed',
-      readFileSync(join(dist, '.assetsignore'), 'utf8').split('\n').includes('.vite'),
+      'cloudflare build: the home page is served by the Worker first for URLs ending in index',
+      JSON.stringify(
+        JSON.parse(readFileSync(join(workers, 'default/worker.config.json'), 'utf8')).assets
+          ?.runWorkerFirst,
+      ) === JSON.stringify(['/index', '/*/index']),
     )
+    // the plugin builds its Workers, and leaves out the devOnly one: a bundle of it without its config would break the
+    // preview and the deploy
+    check(
+      'cloudflare build: the Build Output has the app and its prerender Worker, no devOnly Worker',
+      existsSync(join(workers, 'default/worker.config.json')) &&
+        existsSync(join(workers, 'prerender/worker.config.json')) &&
+        !existsSync(join(workers, 'dev-only')),
+      readdirSync(workers).join(' '),
+    )
+    let deploys = true
+    try {
+      sh('bunx', ['cf', 'deploy', '--prebuilt', '--dry-run'], app)
+    } catch {
+      deploys = false
+    }
+    check('cloudflare build: cf deploy --prebuilt --dry-run takes the Build Output', deploys)
   }
   // Cloudflare: the Worker's types first (create-fondu writes them after its own install)
   if (target === 'cloudflare') sh('bun', ['run', 'cf-typegen'], app)
@@ -355,6 +383,26 @@ if (targets.includes('node')) {
 }
 rmSync(work, { recursive: true, force: true })
 process.exit(failed ? 1 : 0)
+
+// A Worker that only runs in development (a stand-in for a service binding): `cloudflare({ auxiliaryWorkers })` with `devOnly`.
+// @cloudflare/vite-plugin builds the others and leaves this one out of the Build Output.
+function devOnlyWorker(app) {
+  writeFileSync(
+    join(app, 'app/dev-only.ts'),
+    "export default { fetch: () => new Response('only in development') }\n",
+  )
+  const file = join(app, 'vite.config.ts')
+  const config = readFileSync(file, 'utf8')
+  const plugin = 'cloudflare({ prerenderWorker: prerenderWorker() })'
+  if (!config.includes(plugin)) throw new Error(`vite.config.ts has no ${plugin}`)
+  writeFileSync(
+    file,
+    config.replace(
+      plugin,
+      `cloudflare({ prerenderWorker: prerenderWorker(), auxiliaryWorkers: [{ devOnly: true, config: { name: 'dev-only', compatibilityDate: '2026-10-01', entrypoint: './app/dev-only.ts' } }] })`,
+    ),
+  )
+}
 
 // Node / Bun: the prerendered home page is a file with the build's headers (dist/server/prerender.json), served before the app
 async function staticPages(base, app, target, script, home, html, check) {

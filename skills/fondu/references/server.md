@@ -68,8 +68,10 @@ no `port` option: the built server (Bun and Node) listens on `PORT`, else 3000.
 | `viewTransitions` | `true`: a navigation to another page has a view transition by default (not `keep` or `reload()`); a link or call opts out: [navigation.md](navigation.md) |
 | `react`           | passed to `@vitejs/plugin-react` (its `include` has `.mdx` by default): https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react       |
 
-On Cloudflare, the Cloudflare plugin comes first:
-`plugins: [cloudflare({ viteEnvironment: { name: 'ssr' } }), fondu({ target: 'cloudflare' })]`.
+On Cloudflare, `@cloudflare/vite-plugin` 2 comes first, with `prerenderWorker()` from `fondu/vite` (the Worker the build
+starts to write the static pages; never deployed): `import fondu, { prerenderWorker } from 'fondu/vite'`,
+`plugins: [cloudflare({ prerenderWorker: prerenderWorker() }), fondu({ target: 'cloudflare' })]`. Plugin 1 is not
+supported: `npx cf migrate`.
 
 ## Server code
 
@@ -114,9 +116,12 @@ export const GET = defineHandler((c) => c.json({ ok: true }))
 - **Node**: `npm run build` (`vite build`), `npm start` (`node dist/server/index.js`); `PORT` (else 3000); the
   dependencies stay in `node_modules`. On SIGTERM the server waits up to 10 s for running requests.
 - **Bun**: the same build with `target: 'bun'`; `NODE_ENV=production bun dist/server/index.js` (Bun reads `NODE_ENV` as it starts, so set it for Bun's own mode).
-- **Cloudflare Workers**: `npm run deploy` (`vite build && wrangler deploy`). `wrangler.jsonc`'s `main` is
-  `./app/server.ts`; bindings and variables are declared there, secrets in `.dev.vars` and `wrangler secret put`.
-  `npm run cf-typegen` writes `worker-configuration.d.ts`.
+- **Cloudflare Workers**: `npm run deploy` (`cf deploy`, which runs `vite build`); it needs Node 22.23, 24.22 or 26.12 or
+  later. `cloudflare.config.ts`'s `entrypoint` is `./app/server.ts`; bindings and variables are declared there
+  (`env: { GREETING: bindings.text('hi') }`), secrets in `.dev.vars` and `bindings.secret()`. The build is in
+  `.cloudflare/output/v1/workers/default/`. `npm run cf-typegen` (`cf workers types`) writes
+  `.cloudflare/types/index.d.ts`. A static page needs `prerenderWorker()` (the build fails without it); service bindings to
+  other Workers are not available while it prerenders.
 - Behind a proxy that terminates TLS: pass `Host` on and set `X-Forwarded-Proto: https`. Fondu compares hosts (not
   schemes) for `Referer`, `Origin` and redirects to this site; `X-Forwarded-Host` is not read. Its own redirects
   (`back()`, the trailing slash, a new version) are paths.

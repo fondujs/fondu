@@ -14,4 +14,4 @@ const app = createApp({
 export default {
   fetch: app.fetch,
   scheduled: (_controller, _env, ctx) => ctx.waitUntil(resetDemo()),
-} satisfies ExportedHandler<CloudflareBindings>
+} satisfies ExportedHandler<Env>

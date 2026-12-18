@@ -10,7 +10,7 @@ const problems: string[] = descriptionProblems()
 if (jsonLdText({ x: '</script><!--' }).includes('<'))
   problems.push('jsonLd() leaves a "<" in its text')
 
-const dist = new URL('./dist/client/', import.meta.url)
+const dist = new URL('./.cloudflare/output/v1/workers/default/assets/', import.meta.url)
 const read = (file: string) => readFileSync(new URL(file, dist), 'utf8')
 const tag = (html: string, pattern: RegExp) => pattern.exec(html)?.[0]
 

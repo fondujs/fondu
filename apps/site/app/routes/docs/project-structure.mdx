@@ -32,7 +32,7 @@ export default defineConfig({
 On Cloudflare, the Cloudflare plugin comes first and runs the Worker in workerd, in development too:
 
 ```ts
-plugins: [cloudflare({ viteEnvironment: { name: 'ssr' } }), fondu({ target: 'cloudflare' })]
+plugins: [cloudflare({ prerenderWorker: prerenderWorker() }), fondu({ target: 'cloudflare' })]
 ```
 
 ## `app/server.ts`

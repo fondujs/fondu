@@ -6,8 +6,8 @@
     "#/*": "./app/*"
   },
   "scripts": {
-    "build": "vite build && pagefind --site dist/client && bun verify.ts",
-    "deploy": "bun run build && wrangler deploy",
+    "build": "vite build && pagefind --site .cloudflare/output/v1/workers/default/assets && bun verify.ts",
+    "deploy": "bun run build && cf deploy --prebuilt",
     "dev": "vite",
     "preview": "bun run build && vite preview",
     "typecheck": "tsc --noEmit",
@@ -29,7 +29,7 @@
     "tailwind-merge": "3.7.3"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.72.1",
+    "@cloudflare/vite-plugin": "2.2.0",
     "@mdx-js/rollup": "3.1.1",
     "@shikijs/rehype": "4.6.1",
     "@shikijs/transformers": "4.6.1",
@@ -38,13 +38,13 @@
     "@types/mdx": "2.0.14",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "cf": "1.1.0",
     "pagefind": "1.6.0",
     "rehype-slug": "6.0.0",
     "remark-gfm": "4.0.1",
     "shiki": "4.6.1",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
-    "vite": "8.4.2",
-    "wrangler": "4.171.1"
+    "vite": "8.4.2"
   }
 }

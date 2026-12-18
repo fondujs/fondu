@@ -97,7 +97,7 @@ test("package.json's exports: fondu/client/internal is declared", () => {
   })
 })
 
-test("fondu/vite's public entry has only the plugin (HONO, entryCode and productionAssets are internal modules, for tests)", async () => {
+test("fondu/vite's public entry has only the plugin and prerenderWorker (HONO, entryCode and productionAssets are internal modules, for tests)", async () => {
   const vite = await import('../src/vite/index.js')
-  expect(Object.keys(vite)).toEqual(['default'])
+  expect(Object.keys(vite).sort()).toEqual(['default', 'prerenderWorker'])
 })

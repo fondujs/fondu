@@ -7,15 +7,15 @@
   },
   "scripts": {
     "build": "vite build",
-    "cf-typegen": "wrangler types --env-interface CloudflareBindings",
+    "cf-typegen": "cf workers types",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "wrangler d1 migrations apply fondu-demo --remote",
-    "db:migrate:local": "wrangler d1 migrations apply fondu-demo --local",
-    "deploy": "bun run build && wrangler deploy",
+    "db:migrate": "cf d1 migrations apply 1bc3f487-f766-444d-9eba-31e17d8cb826",
+    "db:migrate:local": "cf d1 migrations apply 1bc3f487-f766-444d-9eba-31e17d8cb826 --local",
+    "deploy": "cf deploy",
     "dev": "bun run db:migrate:local && vite",
     "e2e": "node e2e/run.mjs",
     "preview": "bun run build && bun run db:migrate:local && vite preview",
-    "typecheck": "paraglide-js compile --project ./project.inlang --outdir ./app/paraglide && tsc --noEmit"
+    "typecheck": "cf workers types && paraglide-js compile --project ./project.inlang --outdir ./app/paraglide && tsc --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -34,17 +34,17 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.72.1",
+    "@cloudflare/vite-plugin": "2.2.0",
     "@inlang/paraglide-js": "3.5.0",
     "@inlang/plugin-message-format": "4.6.3",
     "@tailwindcss/vite": "4.3.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "cf": "1.1.0",
     "drizzle-kit": "0.31.11",
     "puppeteer-core": "26.0.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
-    "vite": "8.4.2",
-    "wrangler": "4.171.1"
+    "vite": "8.4.2"
   }
 }

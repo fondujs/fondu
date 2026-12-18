@@ -17,7 +17,7 @@ import * as p from '@clack/prompts'
 
 const TARGETS = {
   bun: { label: 'Bun', hint: 'Bun.serve' },
-  cloudflare: { label: 'Cloudflare Workers', hint: 'Vite + workerd, wrangler deploy' },
+  cloudflare: { label: 'Cloudflare Workers', hint: 'Vite + workerd, cf deploy' },
   node: { label: 'Node', hint: '@hono/node-server' },
 }
 const SCRIPTS = {
@@ -25,8 +25,8 @@ const SCRIPTS = {
   build: 'the production build',
   start: 'the production server (after build), on `PORT` (default 3000)',
   preview: 'the production build, run locally in workerd',
-  deploy: 'build and deploy with wrangler',
-  'cf-typegen': 'types for the bindings in wrangler.jsonc',
+  deploy: 'build and deploy with cf',
+  'cf-typegen': 'types for the bindings in cloudflare.config.ts',
   typecheck: 'tsc',
   fmt: 'format (oxfmt)',
   lint: 'lint (oxlint)',
@@ -164,7 +164,7 @@ const agents = join(root, 'AGENTS.md')
 const environment =
   target === 'cloudflare'
     ? `- Variables, secrets and bindings: \`import { env } from 'cloudflare:workers'\` in server code (\`c.env\` is
-  untyped); declared in wrangler.jsonc (secrets: .dev.vars), typed by \`${run('cf-typegen')}\` after a change.\n`
+  untyped); declared in cloudflare.config.ts (secrets: .dev.vars), typed by \`${run('cf-typegen')}\` after a change.\n`
     : `- Environment variables: \`process.env\`, in server code only. A variable already set (by the shell, the host) is
   never replaced by a file's. ${
     target === 'node'
@@ -192,14 +192,11 @@ if (checks) {
     for (const config of ['.oxfmtrc.json', '.oxlintrc.json']) {
       const path = join(root, config)
       const gen = '"**/fondu.gen.d.ts"'
-      writeFileSync(
-        path,
-        readFileSync(path, 'utf8').replace(gen, `${gen}, "**/worker-configuration.d.ts"`),
-      )
+      writeFileSync(path, readFileSync(path, 'utf8').replace(gen, `${gen}, "**/.cloudflare/**"`))
     }
 }
 if (target === 'cloudflare') {
-  const wrangler = join(root, 'wrangler.jsonc')
+  const config = join(root, 'cloudflare.config.ts')
   // a Worker's name: lowercase letters, digits and dashes (no dots or underscores, which a package name may have)
   const worker =
     name
@@ -208,8 +205,8 @@ if (target === 'cloudflare') {
       .slice(0, 63)
       .replace(/-+$/, '') || 'fondu-app'
   writeFileSync(
-    wrangler,
-    readFileSync(wrangler, 'utf8').replace('"name": "fondu-app"', `"name": "${worker}"`),
+    config,
+    readFileSync(config, 'utf8').replace("name: 'fondu-app'", `name: '${worker}'`),
   )
 }
 
@@ -229,7 +226,7 @@ if (initGit && git(['init', '--quiet']).status !== 0) p.log.warn('git init faile
 const install = values['no-install']
   ? false
   : !asking || done(await p.confirm({ message: `Install the dependencies with ${pm}?` }))
-// after the install: the Worker's types (worker-configuration.d.ts: `env` from cloudflare:workers, the runtime's APIs)
+// after the install: the Worker's types (.cloudflare/types/index.d.ts: `env` from cloudflare:workers, the runtime's APIs)
 const exec = (command) =>
   spawnSync(command, { cwd: root, stdio: 'ignore', shell: true }).status === 0
 const typesCommand = target === 'cloudflare' ? run('cf-typegen') : null

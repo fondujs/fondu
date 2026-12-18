@@ -23,5 +23,5 @@
       }
     ]
   },
-  "ignorePatterns": ["**/dist/**", "**/worker-configuration.d.ts", "**/fondu.gen.d.ts"]
+  "ignorePatterns": ["**/dist/**", "**/.cloudflare/**", "**/fondu.gen.d.ts"]
 }

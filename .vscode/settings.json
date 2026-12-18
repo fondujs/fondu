@@ -1,11 +1,11 @@
 {
   "files.readonlyInclude": {
     "**/fondu.gen.d.ts": true,
-    "**/worker-configuration.d.ts": true
+    "**/.cloudflare/**": true
   },
   "search.exclude": {
     "**/fondu.gen.d.ts": true,
-    "**/worker-configuration.d.ts": true
+    "**/.cloudflare/**": true
   },
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true,

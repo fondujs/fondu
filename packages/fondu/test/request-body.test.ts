@@ -156,7 +156,7 @@ describe('a request body is read whatever its headers say', { timeout: 120_000 }
     test('built Worker', async () => {
       const worker = await startWorker(app)
       try {
-        await check(worker.fetch, 'http://localhost')
+        await check(worker.fetch, worker.origin)
       } finally {
         await worker.stop()
       }

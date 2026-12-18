@@ -62,7 +62,7 @@ export default defineMiddleware((c, next) => {
 
 In `routes/_middleware.ts`, it runs for every request, so the 404 page is in the URL's language too. It keeps the
 language in AsyncLocalStorage: Node and Bun have it, and Cloudflare Workers with Node.js compatibility, on from
-compatibility date 2026-08-04 (before: `"compatibility_flags": ["nodejs_compat"]` in wrangler.jsonc).
+compatibility date 2026-08-04 (before: `compatibilityFlags: ['nodejs_compat']` in cloudflare.config.ts).
 
 ## Messages
 
