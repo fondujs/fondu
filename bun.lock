@@ -103,7 +103,7 @@
     },
     "packages/create-fondu": {
       "name": "create-fondu",
-      "version": "0.21.1",
+      "version": "0.22.0",
       "bin": {
         "create-fondu": "index.js",
       },
@@ -113,7 +113,7 @@
     },
     "packages/fondu": {
       "name": "fondu",
-      "version": "0.21.1",
+      "version": "0.22.0",
       "dependencies": {
         "@hono/vite-dev-server": "^0.26.1",
         "@vitejs/plugin-react": "^6.3.1",
@@ -1422,7 +1422,7 @@
 
     "why-is-node-running": ["why-is-node-running@3.2.1", "", { "bin": { "why-is-node-running": "cli.js" } }, "sha512-Tb2FUhB4vUsGQlfSquQLYkApkuPAFQXGFzxWKHHumVz2dK+X1RUm/HnID4+TfIGYJ1kTcwOaCk/buYCEJr6YjQ=="],
 
-    "workerd": ["workerd@1.20261216.1", "", { "optionalDependencies": { "@cloudflare/workerd-darwin-64": "1.20261216.1", "@cloudflare/workerd-darwin-arm64": "1.20261216.1", "@cloudflare/workerd-linux-64": "1.20261216.1", "@cloudflare/workerd-linux-arm64": "1.20261216.1", "@cloudflare/workerd-windows-64": "1.20261216.1" }, "hasInstallScript": true, "bin": { "workerd": "bin/workerd" } }, "sha512-8BS6jUt+QqE/Qo0ilwHvwLNoUxjGrStQ8lg7hkXxnVqsLsg+f0muZZtF1WtapjWyH4w5fQW0JXu6SIKW3+w+yw=="],
+    "workerd": ["workerd@1.20261216.1", "", { "optionalDependencies": { "@cloudflare/workerd-darwin-64": "1.20261216.1", "@cloudflare/workerd-darwin-arm64": "1.20261216.1", "@cloudflare/workerd-linux-64": "1.20261216.1", "@cloudflare/workerd-linux-arm64": "1.20261216.1", "@cloudflare/workerd-windows-64": "1.20261216.1" }, "bin": { "workerd": "bin/workerd" } }, "sha512-8BS6jUt+QqE/Qo0ilwHvwLNoUxjGrStQ8lg7hkXxnVqsLsg+f0muZZtF1WtapjWyH4w5fQW0JXu6SIKW3+w+yw=="],
 
     "wrap-ansi": ["wrap-ansi@9.0.2", "", { "dependencies": { "ansi-styles": "^6.2.1", "string-width": "^7.0.0", "strip-ansi": "^7.1.0" } }, "sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww=="],
 
