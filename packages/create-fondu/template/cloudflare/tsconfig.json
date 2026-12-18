@@ -14,5 +14,5 @@
     "erasableSyntaxOnly": true,
     "noEmit": true
   },
-  "include": ["app", "vite.config.ts", "worker-configuration.d.ts"]
+  "include": ["app", "vite.config.ts", "cloudflare.config.ts", ".cloudflare/types/index.d.ts"]
 }

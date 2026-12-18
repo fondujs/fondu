@@ -21,6 +21,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # cf needs 22.23, 24.22 or 26.12 or later
       - run: bun install --frozen-lockfile
       - run: bunx oxfmt --check
       - run: bun run lint
@@ -45,6 +48,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # cf needs 22.23, 24.22 or 26.12 or later
       - run: bun install --frozen-lockfile
       # an app per target on this Hono, with fondu as the workspace built it (on Hono 5, as published); first, while the
       # workspace's own build is still the Hono 5 one
@@ -118,6 +124,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # cf needs 22.23, 24.22 or 26.12 or later
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bun run db:migrate:local

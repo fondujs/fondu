@@ -22,7 +22,7 @@ export const prerender = () => posts.map((post) => ({ slug: post.slug }))
 
 ## How it works
 
-The build starts the server it built (`node` or `bun dist/server/index.js`, or the Worker in wrangler), asks it for the pages
+The build starts the server it built (`node` or `bun dist/server/index.js`, or the Worker `prerenderWorker()` describes, in workerd), asks it for the pages
 to prerender, and writes each twice in the client build:
 
 - as a document, `docs/intro.html`, for a first visit;
@@ -43,9 +43,8 @@ Then:
 The server still answers every other URL, a page that isn't static or one that doesn't exist. In development, it
 answers all of them.
 
-On Cloudflare, the Worker the build starts runs locally, as in development: `.dev.vars` overrides the `vars` of
-`wrangler.jsonc`. A static page is written with those values and deployed as it is, so a value meant for your
-machine, a `localhost` site URL say, ends up in production. Keep what static pages show out of `.dev.vars`.
+On Cloudflare, the Worker the build starts runs locally, as in development, with `.dev.vars`. A static page is written with those values and deployed as it is, so a value meant for your
+machine, a `localhost` site URL say, ends up in production. Keep what static pages show out of `.dev.vars`. Service bindings to Workers that are not in the project are not available while the build prerenders: a loader of a static page cannot call them.
 
 ## What a static page can be
 
@@ -80,8 +79,8 @@ a document, with the new assets.
 A URL whose last segment is `index` (`/index`, `/blog/index`, a param's value, `%69ndex` included) can't be a static
 page: its file would be its directory's page, `index.html`. The build stops if one is to be prerendered. Its route
 still answers it: Fondu sends such URLs to the server on every target (on Cloudflare, it adds `/index` and
-`/*/index` to the built `wrangler.json`'s `run_worker_first`). `routes/blog/index.tsx` at `/blog` is not concerned.
+`/*/index` to the built `worker.config.json`'s `assets.runWorkerFirst`). `routes/blog/index.tsx` at `/blog` is not concerned.
 
 On Cloudflare, one spelling still doesn't reach the Worker: with letters percent-encoded (`/%69ndex`), Static Assets
-redirect the request to the directory before the Worker runs, as `run_worker_first` matches the raw path. A link to
+redirect the request to the directory before the Worker runs, as `runWorkerFirst` matches the raw path. A link to
 it from a page still works.

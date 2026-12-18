@@ -5,7 +5,7 @@ import { transformerMetaWordHighlight } from '@shikijs/transformers'
 import rehypeExtractToc from '@stefanprobst/rehype-extract-toc'
 import rehypeExportToc from '@stefanprobst/rehype-extract-toc/mdx'
 import tailwindcss from '@tailwindcss/vite'
-import fondu from 'fondu/vite'
+import fondu, { prerenderWorker } from 'fondu/vite'
 import rehypeSlug from 'rehype-slug'
 import remarkGfm from 'remark-gfm'
 import type { ShikiTransformer } from 'shiki'
@@ -48,7 +48,7 @@ export default defineConfig({
         ],
       }),
     },
-    cloudflare({ viteEnvironment: { name: 'ssr' } }),
+    cloudflare({ prerenderWorker: prerenderWorker() }),
     fondu({ target: 'cloudflare' }),
     tailwindcss(),
     markdown(),

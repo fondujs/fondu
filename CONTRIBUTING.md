@@ -54,7 +54,8 @@ How a change is decided:
 
 ## Setup
 
-[Bun](https://bun.sh) 1.3.14 or later (and Node 22.12 or later for the Node example).
+[Bun](https://bun.sh) 1.3.14 or later, and Node 22.23, 24.22 or 26.12 or later: the Cloudflare apps use `cf` (Cloudflare's CLI) and
+`@cloudflare/vite-plugin` 2, which need it (the Node example alone runs on 22.12).
 
 ```bash
 bun install            # also builds packages/fondu, and installs the git hooks (lefthook)

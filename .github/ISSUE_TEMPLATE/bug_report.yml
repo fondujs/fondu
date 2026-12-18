@@ -28,7 +28,7 @@ body:
     id: runtime
     attributes:
       label: Runtime and browser versions
-      placeholder: Bun 1.4.2, Node 24.10, wrangler 4.149, Chrome 141…
+      placeholder: Bun 1.4.2, Node 24.10, @cloudflare/vite-plugin 2.2, Chrome 141…
   - type: textarea
     id: reproduction
     attributes:

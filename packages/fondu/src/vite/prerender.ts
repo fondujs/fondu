@@ -1,12 +1,10 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { dirname, join, resolve, sep } from 'node:path'
-import { pathToFileURL } from 'node:url'
 
-import type { Logger } from 'vite'
+import { preview, type Logger, type ResolvedConfig } from 'vite'
 
 import { PAGE_DATA, PRERENDER_LIST, staticFiles } from '../paths.js'
 import { runsAsScript } from '../script-type.js'
@@ -115,9 +113,8 @@ export async function prerender(
     let security: Record<string, string> | undefined
     const errors: string[] = []
     for (const path of paths) {
-      // Each body is read as its answer arrives: wrangler's `fetch` (miniflare's `dispatchFetch`) wraps undici's Response in
-      // another that shares its body stream, and undici cancels the stream of a Response that is garbage collected and unread,
-      // so an answer left unread fails with "Body is unusable".
+      // Each body is read as its answer arrives: undici cancels the stream of a Response that is garbage collected and unread
+      // (a fetch of a Worker's, in miniflare, wraps one), so an answer left unread fails with "Body is unusable".
       const doc = await get(path, { Accept: 'text/html' })
       const docBody = await doc.text()
       const visit = await get(path, {
@@ -176,41 +173,36 @@ export async function prerender(
   }
 }
 
-export const worker = (root: string, workerConfig: string) => async (): Promise<Server> => {
-  let wrangler: Wrangler
-  try {
-    const entry = createRequire(resolve(root, 'package.json')).resolve('wrangler')
-    wrangler = (await import(pathToFileURL(entry).href)) as Wrangler
-  } catch {
-    throw new Error('wrangler is not installed: `npm install -D wrangler` (or bun / pnpm / yarn)')
-  }
-  const started = await wrangler.unstable_startWorker({
-    config: workerConfig,
-    bindings: { FONDU_PRERENDER: { type: 'plain_text', value: '1' } },
-    dev: { server: { port: 0 }, inspector: false, logLevel: 'error' },
-  })
-  await started.ready
-  return {
-    // a Worker that throws as it starts: wrangler logs it, then its requests never answer
-    // the signal covers the body's read too, as the Node / Bun server's does (the timer below, its headers only)
-    fetch: (path, headers = {}) => {
-      let timer: ReturnType<typeof setTimeout> | undefined
-      const late = new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error(`the Worker did not answer ${path} (an error above?)`)),
-          60_000,
-        )
-      })
-      return Promise.race([
-        started.fetch(new URL(path, 'http://localhost').href, {
-          headers,
-          redirect: 'manual',
-          signal: AbortSignal.timeout(60_000),
-        }),
-        late,
-      ]).finally(() => clearTimeout(timer))
+/**
+ * Vite's own preview of the Build Output, in this process. While a build runs, `@cloudflare/vite-plugin` 2 serves its prerender
+ * Worker (`cloudflare({ prerenderWorker: prerenderWorker() })`) in workerd through the preview server.
+ */
+export const previewServer = (config: ResolvedConfig) => async (): Promise<Server> => {
+  const server = await preview({
+    root: config.root,
+    configFile: config.configFile,
+    mode: config.mode,
+    envDir: config.envDir,
+    logLevel: 'warn',
+    // FONDU_PRERENDER_PORT: for a machine that keeps its ports in a range; 0 is any free port
+    preview: {
+      host: '127.0.0.1',
+      port: Number(process.env.FONDU_PRERENDER_PORT ?? 0),
+      strictPort: true,
+      open: false,
     },
-    dispose: () => started.dispose(),
+  })
+  const address = server.httpServer.address()
+  if (!address || typeof address === 'string') {
+    await server.close()
+    throw new Error('the preview server has no port')
+  }
+  const base = `http://127.0.0.1:${address.port}`
+  return {
+    // the signal covers the body's read too, as the Node / Bun server's does
+    fetch: (path, headers = {}) =>
+      fetch(base + path, { headers, redirect: 'manual', signal: AbortSignal.timeout(60_000) }),
+    dispose: () => server.close(),
   }
 }
 
@@ -302,18 +294,6 @@ const freePort = () =>
       s.close(() => resolve(port))
     })
   })
-
-interface Wrangler {
-  unstable_startWorker(options: {
-    config: string
-    bindings: Record<string, { type: 'plain_text'; value: string }>
-    dev: { server: { port: number }; inspector: false; logLevel: 'error' }
-  }): Promise<{
-    ready: Promise<void>
-    fetch(url: string, init: RequestInit): Promise<Response>
-    dispose(): Promise<void>
-  }>
-}
 
 export function outputProblems(paths: string[], dir: string): string[] {
   const problems: string[] = []

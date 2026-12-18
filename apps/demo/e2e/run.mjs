@@ -2191,9 +2191,15 @@ ok(
   problems.slice(0, 3).join(' | '),
 )
 if (problems.length) console.log(problems.join('\n'))
-// ---- the demo's reset (the cron of wrangler.jsonc), run by hand: the seed again, the changes above gone
+// ---- the demo's reset (the cron of cloudflare.config.ts), run by hand: the seed again, the changes above gone
 {
-  const reset = await fetch(BASE + '/cdn-cgi/handler/scheduled')
+  // plugin 2 moved Miniflare's trigger route: POST /cdn-cgi/local/scheduled?cron=...
+  const reset = await fetch(
+    BASE + '/cdn-cgi/local/scheduled?cron=' + encodeURIComponent('0 */6 * * *'),
+    {
+      method: 'POST',
+    },
+  )
   const names = (
     await (await fetch(BASE + '/contacts', { headers: fondu() })).json()
   ).props.contacts.map((c) => c.name)

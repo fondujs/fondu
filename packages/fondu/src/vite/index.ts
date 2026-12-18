@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { builtinModules } from 'node:module'
 import { relative, resolve, sep } from 'node:path'
@@ -20,19 +20,26 @@ import {
 import type { ProgressOptions } from '../client/progress.js'
 
 export type { ProgressOptions }
+export { prerenderWorker }
 import { isPageFile, layoutsOf, pageId } from '../paths.js'
 import { isInstalled, nonceAttr, productionAssets } from './assets.js'
 import { checkRoutes, routesPrerender } from './check.js'
+import {
+  checkCloudflarePlugin,
+  prerenderOutput,
+  prerenderWorker,
+  removeClientManifest,
+} from './cloudflare.js'
 import { entryCode, SERVER } from './entry.js'
 import { hmr, PAGE_EXPORTS, PROPS_EVENT } from './hmr.js'
 import { HONO } from './hono.js'
 import { devServerNodeServer } from './node-server.js'
 import { checkOptions } from './options.js'
-import { nodeServer, prerender, worker } from './prerender.js'
+import { nodeServer, prerender, previewServer } from './prerender.js'
 import { stripRoutes, stripServerCode } from './strip.js'
 import { typegen, walk as walkFiles } from './typegen.js'
 
-/** `vite.config.ts`: `plugins: [fondu({ target: 'node' })]` (or `'bun'`; for Cloudflare: `cloudflare()` and `fondu({ target: 'cloudflare' })`). */
+/** `vite.config.ts`: `plugins: [fondu({ target: 'node' })]` (or `'bun'`; for Cloudflare: `cloudflare({ prerenderWorker: prerenderWorker() })` of `@cloudflare/vite-plugin` 2, and `fondu({ target: 'cloudflare' })`). */
 export interface FonduOptions {
   target: 'node' | 'bun' | 'cloudflare'
   react?: ReactOptions
@@ -142,9 +149,37 @@ export default function fondu(options: FonduOptions): PluginOption[] {
     loadFailure(),
     typegen(),
     checkRoutes(),
-    ...(node ? runtimePlugins(options, prerendering) : []),
+    ...(node ? runtimePlugins(options, prerendering) : [cloudflareBuild(prerendering)]),
     serverReactDomClient(),
   ]
+}
+
+// `@cloudflare/vite-plugin` 2 writes its Build Output (.cloudflare/output/v1/) in its own `buildApp` hook, after core's (the
+// client first). What needs the Build Output is a hook of ours that runs after it (`enforce: 'post'`): the prerender, which
+// the plugin's preview serves, and the removal of the client manifest.
+function cloudflareBuild(prerendering: Prerendering): Plugin {
+  return {
+    name: 'fondu:cloudflare-build',
+    enforce: 'post',
+    buildApp: {
+      order: 'post',
+      async handler(builder) {
+        const clientDir = resolve(
+          builder.config.root,
+          builder.environments.client!.config.build.outDir,
+        )
+        if (prerendering.on) {
+          const workerConfig = prerenderOutput(clientDir)
+          await prerender(previewServer(builder.config), clientDir, builder.config.logger, {
+            headersFile: true,
+          })
+          workerFirstForIndex(workerConfig)
+        }
+        // the Workers have read it
+        removeClientManifest(clientDir)
+      },
+    },
+  }
 }
 
 /** the app's dependencies stay in node_modules, as with any Node server (native modules cannot be bundled) */
@@ -287,27 +322,12 @@ function core(options: FonduOptions, prerendering: Prerendering): Plugin {
       if (options.target === 'cloudflare') {
         return {
           environments: { client: { build: client } },
-          // the worker reads the client manifest: client first
+          // the Worker reads the client manifest: client first. @cloudflare/vite-plugin builds the Workers after it, all but
+          // its `devOnly` ones (a build of them here would write a bundle to the Build Output with no config)
           builder: {
             async buildApp(builder) {
-              const client = builder.environments.client!
-              await builder.build(client)
-              // the client manifest is for the build (asset tags, the version): not a static asset to deploy
-              const ignore = resolve(config.root, client.config.build.outDir, '.assetsignore')
-              if (existsSync(ignore)) appendFileSync(ignore, '.vite\n')
-              for (const env of Object.values(builder.environments)) {
-                // the Workers (@cloudflare/vite-plugin's environments, an input each), not Vite's own `ssr`, unused
-                if (env.name === 'client' || !env.config.build.rolldownOptions?.input) continue
-                await builder.build(env)
-                const wrangler = resolve(config.root, env.config.build.outDir, 'wrangler.json')
-                if (prerendering.on && existsSync(wrangler)) {
-                  const clientDir = resolve(config.root, client.config.build.outDir)
-                  await prerender(worker(config.root, wrangler), clientDir, config.logger, {
-                    headersFile: true,
-                  })
-                  workerFirstForIndex(wrangler)
-                }
-              }
+              checkCloudflarePlugin(config.root, config.plugins)
+              await builder.build(builder.environments.client!)
             },
           },
           ssr: { noExternal: ['fondu'] },
@@ -541,16 +561,16 @@ const isServerOnly = (id: string, root: string) => {
 
 /**
  * The built Worker's config: URLs ending in index go to the Worker first, as static assets would answer them with the page
- * of their directory (`/docs/index` → `docs/index.html`). Added to the app's own `run_worker_first`, unless it is `true`.
+ * of their directory (`/docs/index` → `docs/index.html`). Added to the app's own `runWorkerFirst`, unless it is `true`.
  */
 function workerFirstForIndex(file: string) {
   const config = JSON.parse(readFileSync(file, 'utf8')) as {
-    assets?: { run_worker_first?: boolean | string[] }
+    assets?: { runWorkerFirst?: boolean | string[] }
   }
   const assets = (config.assets ??= {})
-  if (assets.run_worker_first === true) return
-  const own = Array.isArray(assets.run_worker_first) ? assets.run_worker_first : []
-  assets.run_worker_first = [...new Set([...own, '/index', '/*/index'])]
+  if (assets.runWorkerFirst === true) return
+  const own = Array.isArray(assets.runWorkerFirst) ? assets.runWorkerFirst : []
+  assets.runWorkerFirst = [...new Set([...own, '/index', '/*/index'])]
   writeFileSync(file, JSON.stringify(config))
 }
 

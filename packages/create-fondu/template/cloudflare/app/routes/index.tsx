@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers'
 import { defineHandler, render } from 'fondu'
 
 // GET /: the loader runs on the server (the Worker), and renders this file's page with these
-// props; GREETING is a variable of wrangler.jsonc
+// props; GREETING is a variable of cloudflare.config.ts
 export const loader = defineHandler((c) =>
   render(c, Index, { greeting: env.GREETING, path: c.req.path }),
 )

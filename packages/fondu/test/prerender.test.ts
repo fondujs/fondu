@@ -300,9 +300,9 @@ describe('the build', () => {
     )
   })
 
-  test("each answer is read before the next request: wrangler's fetch can cancel one left unread (#273)", async () => {
-    // Wrangler's `fetch` hands back a Response that shares the body stream of undici's own. When that one is garbage
-    // collected, undici cancels the stream if nothing has read it. Here the next request does it, which is the same,
+  test('each answer is read before the next request: a Response left unread can be cancelled (#273)', async () => {
+    // A Worker's `fetch` (in miniflare) hands back a Response that shares the body stream of undici's own. When that one is
+    // garbage collected, undici cancels the stream if nothing has read it. Here the next request does it, which is the same,
     // but at the same time every run.
     let unread: Response | undefined
     const dir = mkdtempSync(join(tmpdir(), 'fondu-build-'))

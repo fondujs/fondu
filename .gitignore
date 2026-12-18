@@ -2,7 +2,7 @@ node_modules
 dist
 *.tsbuildinfo
 .dev.vars
-.wrangler
+.cloudflare
 .data
 .local
 .DS_Store
