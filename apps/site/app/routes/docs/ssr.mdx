@@ -6,9 +6,10 @@ at once, then React hydrates it. The navigations after that are rendered in the 
 
 ## Streaming
 
-The document is streamed. The first bytes are the start of the document, the tags the page renders for `<head>`
-(`<title>`, `<meta>`), the page data and the page's shell: everything outside a `<Suspense>` boundary. A boundary whose
-data is not there yet shows its fallback, and is sent when it resolves; React puts it in place with a small script.
+A page with nothing left to wait for is sent whole. When a `<Suspense>` boundary still waits for its data, the document
+is streamed. The first bytes are the start of the document, the tags the page renders for `<head>` (`<title>`,
+`<meta>`), the page data and the page's shell: everything outside the boundary, with its fallback. The boundary is sent
+when it resolves; React puts it in place with a small script.
 
 The loader decides the answer, so the status, the headers, redirects and cookies are sent with the first byte, before
 anything renders later. A navigation gets its JSON as before, and a [static page](/docs/static-pages) waits for every

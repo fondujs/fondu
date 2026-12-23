@@ -6,9 +6,9 @@ Docs: [server-side rendering](https://fondu.dev/docs/ssr.md), [static pages](htt
 ## Streaming and Suspense
 
 A document request is rendered on the server, then React hydrates it; navigations after that are rendered in the
-browser. The document is streamed: its first bytes are the start of the document, the page's `<head>` tags, the page
-data and its shell (everything outside a `<Suspense>` boundary). A boundary whose data isn't there yet shows its
-fallback and is sent when it resolves.
+browser. A page with nothing left to wait for is sent whole. With a `<Suspense>` boundary still waiting, the document is
+streamed: its first bytes are the start of the document, the page's `<head>` tags, the page data and its shell
+(everything outside the boundary, with its fallback). The boundary is sent when it resolves.
 
 - The status, headers, redirects and cookies are sent with the first byte: the loader decides them.
 - Tags a boundary renders (`<title>`, `<meta>`) land in `<body>`; the first `<title>` of the document wins. Without
