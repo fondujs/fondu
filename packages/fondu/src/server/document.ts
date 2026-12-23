@@ -47,6 +47,7 @@ const restoreScroll = `try{var k=history.state&&history.state[${JSON.stringify(S
 // replaced before the page is in, so a page's content is never read as one
 const HEAD = 'fondu:document-head'
 const BODY = 'fondu:document-body'
+const WAITING = Symbol()
 
 // JSX is rendered and its inline scripts get the nonce. A string is taken as it is: what it interpolates isn't escaped,
 // so a nonce added there would run whatever got in.
@@ -67,8 +68,8 @@ async function shell(
   )
 }
 
-// `whole`: wait for every boundary first (a prerendered page has no React scripts in the file). A string for a page not
-// rendered here (`withoutSsr`, a shell that failed to render, a HEAD).
+// `whole`: wait for every boundary first (a prerendered page has no React scripts in the file). A string for a page with
+// nothing left to stream, or not rendered here (`withoutSsr`, a shell that failed to render, a HEAD).
 export async function renderDocument(
   c: Context,
   page: PageObject,
@@ -85,7 +86,7 @@ export async function renderDocument(
     )
   // the page once as JSON: the document's data, and what the render gets a fresh copy of
   const json = JSON.stringify(page)
-  let ssr: ReadableStream<string> | null = null
+  let ssr: ReadableStream<string> | string | null = null
   // what fails in a boundary is for the browser to render, and is logged. React reports the shell's failure to `onError`
   // too, so it is held until the shell is known to be there, and logged below, once
   const pending: unknown[] = []
@@ -114,7 +115,12 @@ export async function renderDocument(
         bootstrapScriptContent: restoreScroll,
       })
       if (whole) await stream.allReady
-      ssr = stream.pipeThrough(new TextDecoderStream() as ReadableWritablePair<string, Uint8Array>)
+      // React settles `allReady` in the shell's own pass if no boundary waits. Raced as it is: a `.then()` of it would settle
+      // after `WAITING`
+      const ready = (await Promise.race([stream.allReady, WAITING])) !== WAITING
+      ssr = ready
+        ? await new Response(stream).text()
+        : stream.pipeThrough(new TextDecoderStream() as ReadableWritablePair<string, Uint8Array>)
       for (const error of pending) late(error)
       live = true
     }
@@ -142,9 +148,14 @@ export async function renderDocument(
     css && charset.test(before) ? before.replace(charset, (meta) => meta + css) : before + css
   const start = top + tags.replace(/<link rel="stylesheet"[^>]*>/g, '')
   if (!ssr) return start + between + data + '<div id="app"></div>' + after
-  // React's own: the tags the page hoists, then the page (`<div id="app"`): the page data goes before it, found across chunks
-  const reader = ssr.getReader()
+  // React's own: the tags the page hoists, then the page (`<div id="app"`): the page data goes before it
   const app = '<div id="app"'
+  if (typeof ssr === 'string') {
+    const at = Math.max(ssr.indexOf(app), 0)
+    return start + ssr.slice(0, at) + between + data + ssr.slice(at) + after
+  }
+  // streamed: found across chunks
+  const reader = ssr.getReader()
   let text = ''
   let at = -1
   while (at < 0) {

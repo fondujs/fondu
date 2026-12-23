@@ -21,6 +21,13 @@ const reader = (res: Response) => {
   }
 }
 
+const chunks = async (res: Response) => {
+  const next = reader(res)
+  const all: string[] = []
+  for (let chunk = await next(); chunk !== null; chunk = await next()) all.push(chunk)
+  return all
+}
+
 afterEach(() => vi.restoreAllMocks())
 
 describe('a streamed document', () => {
@@ -148,6 +155,32 @@ describe('a streamed document', () => {
   })
 })
 
+describe('a page with nothing left to stream', () => {
+  test('no waiting boundary: the whole document in one chunk', async () => {
+    const all = await chunks(await app.request('/', { headers: html }))
+    expect(all).toHaveLength(1)
+    expect(all[0]!.indexOf('<script data-page')).toBeLessThan(all[0]!.indexOf('<div id="app"'))
+    expect(all[0]!.endsWith('</body></html>')).toBe(true)
+  })
+  test('a shell that waits for data, with no boundary: rendered once it is there, whole', async () => {
+    arm()
+    setTimeout(release, 20)
+    const all = await chunks(await app.request('/stream?mode=waits', { headers: html }))
+    expect(all).toHaveLength(1)
+    expect(all[0]).toContain('<div id="app"><h1 id="waited">Waited</h1></div>')
+    expect(all[0]!.endsWith('</body></html>')).toBe(true)
+  })
+  test('a boundary that fails at once: the fallback, whole, an error logged once', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const all = await chunks(await app.request('/stream?mode=broken', { headers: html }))
+    expect(all).toHaveLength(1)
+    expect(all[0]).toContain('<p id="fallback">Loading</p>')
+    expect(all[0]!.endsWith('</body></html>')).toBe(true)
+    expect(error).toHaveBeenCalledTimes(1)
+    expect(String(error.mock.calls[0]![0])).toContain('a Suspense boundary of "stream" failed')
+  })
+})
+
 describe('a client that leaves (#223)', () => {
   const ends = async (res: Response, next = reader(res), ms = 1500) => {
     let text = ''
@@ -159,6 +192,23 @@ describe('a client that leaves (#223)', () => {
     return { closed: await Promise.race([done, timeout]), text }
   }
 
+  test('an abort while the shell waits ends the render; nothing is logged', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    arm() // never released
+    const gone = new AbortController()
+    const answer = Promise.resolve(
+      app.request(
+        new Request('http://localhost/stream?mode=waits', { headers: html, signal: gone.signal }),
+      ),
+    )
+    const later = () => new Promise<null>((resolve) => setTimeout(resolve, 100, null))
+    expect(await Promise.race([answer, later()])).toBeNull()
+    gone.abort()
+    const res = await Promise.race([answer, later()])
+    expect(await res?.text()).toContain('<div id="app"></div></body></html>')
+    expect(error).not.toHaveBeenCalled()
+    release()
+  })
   test('an abort stops the render of a boundary that never settles; nothing is logged', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     arm() // never released
